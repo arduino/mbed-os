@@ -362,11 +362,17 @@ void pwmout_write(pwmout_t *obj, float value)
 #if defined(HRTIM1)
     if (obj->pwm == PWM_I) {
         if (value <= (float)0.0) {
-            value = 1.0;
+            obj->pulse = obj->period;
         } else if (value >= (float)1.0) {
-            value = 0.0;
+            obj->pulse = 0;
+        } else {
+            obj->pulse = (uint32_t)((float)obj->period * value + 0.5);
+            if (obj->pulse < 3) { // minimum HRTIM compare value
+                obj->pulse = obj->period;
+            } else if (obj->pulse >= obj->period) {
+                obj->pulse = 0;
+            }
         }
-        obj->pulse = (uint32_t)((float)obj->period * value + 0.5);
         sConfig_compare.CompareValue =  obj->pulse;
         if (HAL_HRTIM_WaveformCompareConfig(&HrtimHandle,  hrtim_timer.timer, HRTIM_COMPAREUNIT_2, &sConfig_compare) != HAL_OK)
         {
